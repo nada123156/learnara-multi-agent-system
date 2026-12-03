@@ -1,0 +1,47 @@
+# pyproject.toml is the single place that describes the backend project:
+# its name, Python version, dependencies, and tool settings (Ruff, pytest).
+# uv reads this file; `uv.lock` records the exact versions that were installed.
+
+[project]
+name = "learnara-backend"
+version = "0.1.0"
+description = "Learnara operations system backend (FastAPI + PostgreSQL)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "alembic>=1.20.1",
+    "fastapi>=0.165.0",
+    "psycopg[binary]>=3.3.9",
+    "pydantic-settings>=2.16.4",
+    "sqlalchemy>=2.1.9",
+    "uvicorn[standard]>=0.55.0",
+]
+
+[dependency-groups]
+# Tools needed only while developing and testing, never in production.
+dev = [
+    "httpx2>=2.17.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.uv]
+# This is an application, not a library we publish, so uv should not try to
+# build and install it as a package. It just installs the dependencies.
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# E/F: common errors, I: import sorting, B: likely bugs, UP: modern Python syntax.
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# A newly generated migration imports `op` and `sa` before you write any code.
+"migrations/versions/*" = ["F401"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Lets tests write `from app.main import app` when pytest runs inside backend/.
+pythonpath = ["."]
