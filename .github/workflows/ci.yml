@@ -1,0 +1,63 @@
+# Continuous Integration (CI): GitHub runs these checks automatically on every
+# pull request and on every push to main. A red X means something must be fixed
+# before merging. You can see results in the "Actions" tab or on the pull request.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+
+    # A real PostgreSQL 16 database, started fresh for every CI run.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: learnara
+          POSTGRES_PASSWORD: learnara_ci_password
+          POSTGRES_DB: learnara
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U learnara -d learnara"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql+psycopg://learnara:learnara_ci_password@localhost:5432/learnara
+      TEST_DATABASE_URL: postgresql+psycopg://learnara:learnara_ci_password@localhost:5432/learnara_test
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Install Python and dependencies (exact versions from uv.lock)
+        run: uv sync --locked
+
+      - name: Lint (Ruff)
+        run: uv run ruff check .
+
+      - name: Check formatting (Ruff)
+        run: uv run ruff format --check .
+
+      - name: Create the test database
+        run: PGPASSWORD=learnara_ci_password psql -h localhost -U learnara -d learnara -c "CREATE DATABASE learnara_test;"
+
+      - name: Apply database migrations
+        run: uv run alembic upgrade head
+
+      - name: Run tests
+        run: uv run pytest -v
