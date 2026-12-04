@@ -1,6 +1,10 @@
 fastapi
 uvicorn[standard]
 pydantic
+email-validator
 python-dotenv
+sqlalchemy
+pyjwt
 pytest
 httpx
+tzdata
